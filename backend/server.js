@@ -15,6 +15,9 @@ const procurementRoutes = require('./routes/procurement.routes');
 const vendorRoutes = require('./routes/vendor.routes');
 const invoiceRoutes = require('./routes/invoice.routes');
 const expenseRoutes = require('./routes/expense.routes');
+const notificationRoutes = require('./routes/notification.routes');
+const reportRoutes = require('./routes/report.routes');
+
 
 
 
@@ -43,6 +46,8 @@ app.use('/api/procurements', procurementRoutes);
 app.use('/api/vendors', vendorRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/expenses', expenseRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/reports', reportRoutes);
 
 // MongoDB Connection and Server Start
 const PORT = process.env.PORT || 5000;

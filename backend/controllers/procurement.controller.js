@@ -1,18 +1,19 @@
 const Procurement = require('../models/procurement');
+const { createNotification } = require('./notification.controller');
 
 const createPurchaseOrder = async (req, res) => {
   try {
-    const { project, vendorName, category, totalAmount, status } = req.body;
-
+    const { projectId, vendorName, itemName, quantity, estimatedCost, procurementCategory, status } = req.body;
     const procurement = await Procurement.create({
-      project,
+      projectId,
       vendorName,
-      category,
-      totalAmount,
+      itemName,
+      quantity,
+      estimatedCost,
+      procurementCategory,
       status,
       requestedBy: req.user.id,
     });
-
     res.status(201).json(procurement);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -40,11 +41,9 @@ const updateProcurement = async (req, res) => {
         runValidators: true,
       }
     );
-
     if (!updatedProcurement) {
       return res.status(404).json({ message: 'Procurement order not found' });
     }
-
     res.status(200).json(updatedProcurement);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -57,21 +56,29 @@ const updateProcurementStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
-
     if (!ALLOWED_STATUSES.includes(status)) {
       return res.status(400).json({
         message: `Invalid status. Must be one of: ${ALLOWED_STATUSES.join(', ')}`,
       });
     }
-
     const procurement = await Procurement.findByIdAndUpdate(
       id,
       { status },
       { returnDocument: 'after', runValidators: true }
     );
-
     if (!procurement) {
       return res.status(404).json({ message: 'Procurement record not found' });
+    }
+
+    // Event trigger: notify the requester when their PO gets approved
+    if (status === 'Approved') {
+      await createNotification({
+        recipient: procurement.requestedBy,
+        sender: req.user.id,
+        type: 'ALERT',
+        message: `Your purchase order for "${procurement.itemName}" has been approved.`,
+        linkUrl: `/procurements/${procurement._id}`,
+      });
     }
 
     res.status(200).json(procurement);
